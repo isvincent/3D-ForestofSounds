@@ -1,0 +1,30 @@
+{
+  "name": "森林自然聲景保護區 3D",
+  "short_name": "森林聲景",
+  "description": "以 Three.js 與 Tone.js 打造的 3D 互動森林：14 大生態區、22 種即時合成的空間自然聲景。",
+  "id": "./",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#07140f",
+  "theme_color": "#07140f",
+  "lang": "zh-Hant",
+  "dir": "ltr",
+  "categories": ["education", "entertainment", "music"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "全景俯瞰",
+      "short_name": "全景",
+      "url": "./?source=shortcut",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

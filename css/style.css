@@ -1,0 +1,208 @@
+/* =========================================================================
+ * 森林自然聲景保護區 3D — 樣式表
+ * Tailwind（CDN）負責原子類別；本檔負責主題、玻璃質感元件與 RWD 版面
+ * ========================================================================= */
+
+:root {
+  --bg: #07140f;
+  --fg: #ecfdf5;
+  --accent: #34d399;
+  /* 安全區域（瀏海 / 動態島 / Home 指示條） */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  /* 以下由 js/app.js 的 ResizeObserver 量測後即時寫入 */
+  --hdr-h: 52px;
+  --nav-h: 48px;
+  --walker-h: 120px;
+  --gap: 8px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0; width: 100%;
+  height: 100%;
+  height: 100dvh; /* 行動瀏覽器網址列收合時仍維持滿版 */
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg);
+  font-family: 'Noto Sans TC', 'Inter', system-ui, sans-serif;
+  color: var(--fg);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+button, input { touch-action: manipulation; font: inherit; }
+button:disabled { opacity: 0.65; cursor: wait !important; }
+:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; }
+
+#canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#canvas-container canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+
+/* ---------- 玻璃質感元件 ---------- */
+.glass-panel {
+  background: rgba(8, 22, 17, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(110, 231, 183, 0.22);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+/* 不支援 backdrop-filter 或低階裝置：提高不透明度，視覺一致且更省 GPU */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-panel { background: rgba(8, 22, 17, 0.94); }
+}
+
+.glass-btn {
+  background: rgba(15, 40, 30, 0.8);
+  border: 1px solid rgba(110, 231, 183, 0.28);
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+@media (hover: hover) {
+  .glass-btn:hover { background: rgba(24, 68, 50, 0.92); border-color: rgba(110, 231, 183, 0.65); }
+}
+.glass-btn.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.88), rgba(5, 150, 105, 0.92));
+  border-color: #a7f3d0;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+}
+
+.custom-scroll { scrollbar-width: thin; scrollbar-color: rgba(52, 211, 153, 0.45) transparent; -webkit-overflow-scrolling: touch; }
+.custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+.custom-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 999px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.45); border-radius: 999px; }
+
+input[type="range"].forest-slider {
+  -webkit-appearance: none; appearance: none; height: 5px; border-radius: 999px;
+  background: rgba(167, 243, 208, 0.2); outline: none;
+}
+input[type="range"].forest-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--fg); cursor: pointer;
+}
+input[type="range"].forest-slider::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--fg); cursor: pointer;
+}
+
+/* ---------- 3D 懸浮標籤：位置由 JS 以 transform 寫入（GPU 合成，不觸發 layout） ---------- */
+.floating-label {
+  position: absolute; left: 0; top: 0;
+  will-change: transform;
+  pointer-events: auto; cursor: pointer;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  background: rgba(8, 24, 18, 0.84);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  color: #d1fae5; box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  transition: background 0.15s ease, scale 0.15s ease;
+}
+@media (hover: hover) {
+  .floating-label:hover { background: rgba(16, 185, 129, 0.92); color: #fff; scale: 1.06; }
+}
+
+/* =========================================================================
+ * RWD 版面：所有浮動面板依 CSS 變數自動避開彼此與安全區域
+ * ========================================================================= */
+header#top-bar {
+  top: calc(var(--gap) + var(--safe-t));
+  left: calc(var(--gap) + var(--safe-l));
+  right: calc(var(--gap) + var(--safe-r));
+}
+
+#zone-nav {
+  bottom: calc(var(--gap) + var(--safe-b));
+  max-width: calc(100vw - 1rem - var(--safe-l) - var(--safe-r));
+  scroll-snap-type: x proximity;
+}
+#zone-nav > button { scroll-snap-align: center; }
+
+#walker-panel {
+  left: calc(var(--gap) + var(--safe-l));
+  bottom: calc(var(--nav-h) + var(--gap) * 2 + var(--safe-b));
+}
+#walker-panel.collapsed .walker-body { display: none; }
+
+#hud-drawer {
+  right: calc(var(--gap) + var(--safe-r));
+  top: calc(var(--hdr-h) + var(--gap) * 2 + var(--safe-t));
+  max-height: calc(100dvh - var(--hdr-h) - var(--nav-h) - var(--gap) * 5 - var(--safe-t) - var(--safe-b));
+}
+#hud-drawer.hud-closed { display: none !important; }
+
+#dialogue-card {
+  bottom: calc(var(--nav-h) + var(--gap) * 2 + var(--safe-b));
+  max-height: 45dvh;
+  overflow-y: auto;
+}
+#toast-bar { top: calc(var(--hdr-h) + var(--gap) * 2 + var(--safe-t)); max-width: calc(100vw - 2rem); text-align: center; }
+
+#start-overlay { overflow-y: auto; padding-top: calc(1rem + var(--safe-t)); padding-bottom: calc(1rem + var(--safe-b)); }
+
+/* 平板以下：解說卡片若會蓋到左下旅人面板，就把卡片推到面板上方 */
+@media (max-width: 1180px) {
+  #dialogue-card { bottom: calc(var(--nav-h) + var(--walker-h) + var(--gap) * 3 + var(--safe-b)); }
+}
+
+/* ---------- 手機直式（< 640px） ---------- */
+@media (max-width: 639px) {
+  #walker-panel {
+    right: calc(var(--gap) + var(--safe-r));
+    width: auto; max-width: none;
+  }
+  /* 儀表板改為佔滿上下空間的面板，夾在頂部列與旅人面板之間 */
+  #hud-drawer {
+    left: calc(var(--gap) + var(--safe-l));
+    width: auto; max-width: none;
+    bottom: calc(var(--nav-h) + var(--walker-h) + var(--gap) * 3 + var(--safe-b));
+    max-height: none;
+  }
+  #dialogue-card { width: calc(100vw - 1rem); }
+  #radar-map { width: min(220px, 70vw); height: min(220px, 70vw); }
+}
+
+/* ---------- 橫式手機 / 矮螢幕（高度 < 500px） ---------- */
+@media (max-height: 500px) {
+  :root { --gap: 6px; }
+  #start-overlay .glass-panel { padding: 1rem; }
+  #start-overlay h1 { font-size: 1.25rem; }
+  #start-overlay .start-tips { display: none; }
+  #hud-drawer { width: 300px; }
+  #db-gauge { max-width: 96px; }
+  #fft-wave { height: 56px !important; }
+  #radar-map { width: 150px !important; height: 150px !important; }
+  #dialogue-card { max-width: 420px; padding: 0.75rem; max-height: 55dvh; }
+}
+
+/* ---------- 觸控裝置：放大點擊範圍（WCAG 2.5.8 建議 ≥ 24px，此處取 36px） ---------- */
+@media (pointer: coarse) {
+  .glass-btn { min-height: 36px; }
+  .zone-nav-btn { min-height: 36px; }
+  input[type="range"].forest-slider { height: 8px; }
+  input[type="range"].forest-slider::-webkit-slider-thumb { width: 22px; height: 22px; }
+  input[type="range"].forest-slider::-moz-range-thumb { width: 22px; height: 22px; }
+}
+
+/* ---------- PWA 以獨立視窗開啟時 ---------- */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  #btn-install { display: none !important; }
+}
+
+/* ---------- 減少動態效果 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* ---------- PWA 更新 / 離線提示列 ---------- */
+#pwa-banner {
+  position: fixed; z-index: 60;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--nav-h) + var(--gap) * 2 + var(--safe-b));
+  display: none; align-items: center; gap: 10px;
+  padding: 8px 12px; border-radius: 16px; font-size: 12px;
+  max-width: calc(100vw - 1rem);
+}
+#pwa-banner.show { display: flex; }

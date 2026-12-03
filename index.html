@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>森林自然聲景保護區 3D</title>
+  <meta name="description" content="以 Three.js 與 Tone.js 打造的 3D 互動森林：14 大生態區、22 種即時合成的空間自然聲景，支援手機、平板與桌機，可安裝為 App 離線使用。" />
+  <meta name="theme-color" content="#07140f" />
+  <meta name="color-scheme" content="dark" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="森林聲景" />
+
+  <!-- 社群分享預覽 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="森林自然聲景保護區 3D" />
+  <meta property="og:description" content="14 大生態區 × 22 種空間自然聲景的 3D 互動森林體驗" />
+  <meta property="og:image" content="icons/icon-512.png" />
+
+  <!-- 預先連線 CDN，縮短首次載入時間 -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
+
+  <!-- Tailwind CSS（鎖定版本，確保 Service Worker 快取穩定） -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Tone.js（defer：不阻塞首次繪製，模組執行前即已載入） -->
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js" defer></script>
+  <!-- Three.js ES Modules Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <noscript>
+    <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#07140f;color:#ecfdf5;z-index:99">
+      本 3D 互動體驗需要啟用 JavaScript 才能執行。
+    </div>
+  </noscript>
+
+  <!-- 3D 畫布 -->
+  <div id="canvas-container" aria-label="3D 森林場景，可拖曳旋轉、滾輪或雙指縮放"></div>
+  <!-- 3D 頭頂懸浮標籤層 -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+  <!-- 啟動浮動歡迎提示 (解鎖 Tone.js 音訊環境) -->
+  <div id="start-overlay" class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-gradient-to-b from-emerald-950/90 via-teal-950/88 to-slate-950/92 backdrop-blur-md transition-opacity duration-500">
+    <div class="glass-panel max-w-xl w-full rounded-3xl p-5 sm:p-8 text-center space-y-4 my-auto">
+      <div class="inline-flex flex-wrap justify-center items-center gap-x-2 gap-y-1 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-medium">
+        <span>🌲 680×680 超廣闊多場景保護區</span>
+        <span class="hidden sm:inline">•</span>
+        <span>14 大生態區 × 22 種空間聲景</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-wide text-white">
+        森林自然聲景保護區 3D
+      </h1>
+      <p class="text-xs sm:text-sm text-emerald-100/85 leading-relaxed">
+        暢遊橫跨 14 大截然不同地貌的壯闊森林——包含「雪松冰谷、螢光菇谷、陽光花田、靜湖燈塔」！你可以操控 3D 旅人「阿森」在環山步道上自由走動，或開啟自動播放搭配跟隨／第一人稱視角，沉浸聆聽 Tone.js 即時合成的 22 種空間自然聲景。
+      </p>
+      <div class="start-tips grid grid-cols-1 sm:grid-cols-2 gap-2 text-left text-xs text-emerald-200/90 bg-black/25 rounded-2xl p-3 border border-emerald-500/20">
+        <div>🖱️ <b>桌面</b>：拖曳旋轉 / 滾輪縮放 / WASD 移動</div>
+        <div>📱 <b>手機</b>：單指旋轉 / 雙指縮放 / 一鍵全景</div>
+        <div>🥾 <b>旅人步道</b>：支援自動播放、手動前後走與進度條</div>
+        <div>🎥 <b>三重視角</b>：跟隨旅人 / 第一人稱 / 自由探索</div>
+      </div>
+      <button id="btn-start-experience" disabled data-label="🎧 啟動森林自然聲景（進入 680×680 保護區）" class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 shadow-lg shadow-emerald-900/50 transition-all transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+        ⏳ 正在建構 3D 森林場景…
+      </button>
+      <p class="text-[11px] text-emerald-300/70">建議配戴耳機以獲得最佳空間聲景體驗・可加入主畫面離線使用</p>
+    </div>
+  </div>
+
+  <!-- 頂部控制列 -->
+  <header id="top-bar" class="fixed z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- 左側：標題、所在區域徽章、即時分貝 -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-3 py-1.5 flex items-center gap-2.5 min-w-0">
+      <span class="text-lg" aria-hidden="true">🌲</span>
+      <div class="leading-tight min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs sm:text-sm font-bold text-white whitespace-nowrap">森林聲景保護區</span>
+          <span id="zone-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-medium whitespace-nowrap" aria-live="polite">迎賓溪谷</span>
+        </div>
+        <div class="text-[10px] text-emerald-300/80 flex items-center gap-2 whitespace-nowrap">
+          <span id="weather-label">晨曦朝陽</span>
+          <span>•</span>
+          <span>即時音量 <b id="top-db-val" class="text-amber-300 font-mono">44.2</b> dB</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中央：4 種天候切換 -->
+    <div class="glass-panel pointer-events-auto rounded-2xl p-1 flex items-center gap-1" role="group" aria-label="天候切換">
+      <button data-weather="morning" class="weather-btn glass-btn active px-2 py-1.5 rounded-xl text-xs font-medium cursor-pointer" title="晨曦" aria-label="晨曦">🌅 <span class="hidden md:inline">晨曦</span></button>
+      <button data-weather="afternoon" class="weather-btn glass-btn px-2 py-1.5 rounded-xl text-xs font-medium cursor-pointer" title="午後" aria-label="午後">☀️ <span class="hidden md:inline">午後</span></button>
+      <button data-weather="rain" class="weather-btn glass-btn px-2 py-1.5 rounded-xl text-xs font-medium cursor-pointer" title="細雨" aria-label="細雨">🌧️ <span class="hidden md:inline">細雨</span></button>
+      <button data-weather="night" class="weather-btn glass-btn px-2 py-1.5 rounded-xl text-xs font-medium cursor-pointer" title="星夜" aria-label="星夜">🌙 <span class="hidden md:inline">星夜</span></button>
+    </div>
+
+    <!-- 右側：安裝、自動巡禮、回到全景、音效、儀表板收合 -->
+    <div class="glass-panel pointer-events-auto rounded-2xl p-1 flex items-center gap-1">
+      <button id="btn-install" class="glass-btn hidden px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-200 cursor-pointer" title="安裝為 App" aria-label="安裝為 App">
+        📲 <span class="hidden lg:inline">安裝 App</span>
+      </button>
+      <button id="btn-stroll" class="glass-btn px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer" title="旅人自動播放並跟隨巡禮" aria-label="自動播放">
+        🚶 <span class="hidden sm:inline">自動播放</span>
+      </button>
+      <button id="btn-panorama" class="glass-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-200 border-amber-400/40 cursor-pointer" title="回到全景視角" aria-label="回到全景">
+        🗺️ <span class="hidden min-[400px]:inline">全景</span>
+      </button>
+      <button id="btn-mute" class="glass-btn px-2 py-1.5 rounded-xl text-xs cursor-pointer" title="開啟 / 靜音音效" aria-label="開啟或靜音音效">🔊</button>
+      <button id="btn-toggle-hud" class="glass-btn active px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer" title="收合 / 展開聲學儀表板" aria-label="聲學儀表板" aria-controls="hud-drawer" aria-expanded="true">
+        📊 <span class="hidden sm:inline">儀表板</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左側下方：旅人「阿森」步道漫遊與自動播放控制器 -->
+  <section id="walker-panel" class="fixed z-20 w-80 max-w-[330px] glass-panel rounded-2xl p-2.5 space-y-2" aria-label="旅人阿森控制器">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-base" aria-hidden="true">🥾</span>
+        <div class="leading-tight min-w-0">
+          <div class="text-xs font-bold text-white flex items-center gap-1.5">
+            <span>旅人阿森</span>
+            <span id="walker-status-pill" class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 whitespace-nowrap">自動漫步</span>
+          </div>
+          <div id="walker-zone-text" class="text-[10px] text-amber-200/90 truncate">步道位置：迎賓溪谷 (0%)</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btn-cam-mode" class="glass-btn active px-2 py-1 rounded-xl text-[11px] font-semibold cursor-pointer whitespace-nowrap" title="切換鏡頭模式">
+          🎥 跟隨旅人
+        </button>
+        <button id="btn-walker-collapse" class="glass-btn px-2 py-1 rounded-xl text-[11px] cursor-pointer" title="收合 / 展開控制器" aria-label="收合或展開旅人控制器" aria-expanded="true">▾</button>
+      </div>
+    </div>
+
+    <div class="walker-body space-y-2">
+      <!-- 手動前後走動、自動播放與倍速按鈕 -->
+      <div class="flex items-center gap-1">
+        <button id="btn-walk-back" class="glass-btn px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer select-none" title="按住沿步道後退 (S/↓)">◀ 後退</button>
+        <button id="btn-walk-play" class="glass-btn active flex-1 py-1.5 rounded-xl text-xs font-bold cursor-pointer" title="切換自動播放 (Space)">⏸ 暫停播放</button>
+        <button id="btn-walk-fwd" class="glass-btn px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer select-none" title="按住沿步道前進 (W/↑)">前進 ▶</button>
+        <button id="btn-walk-speed" class="glass-btn px-2 py-1.5 rounded-xl text-[11px] font-mono text-amber-200 cursor-pointer" title="切換步行倍速" aria-label="切換步行倍速">1x</button>
+      </div>
+
+      <!-- 步道進度滑桿 (拖曳即可讓旅人走到任意路段) -->
+      <div class="flex items-center gap-2">
+        <label for="walker-progress" class="text-[10px] text-emerald-300/80 whitespace-nowrap">步道進度</label>
+        <input id="walker-progress" type="range" min="0" max="1000" step="1" value="0" class="forest-slider w-full" />
+        <span id="walker-pct" class="text-[10px] font-mono text-emerald-200 w-8 text-right">0%</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右側可收合：聲學遙測儀表板 (3 分頁) -->
+  <aside id="hud-drawer" class="fixed z-20 w-[340px] max-w-[calc(100vw-1rem)] flex flex-col glass-panel rounded-2xl overflow-hidden" aria-label="聲學遙測儀表板">
+    <!-- 分頁頁籤 -->
+    <div class="grid grid-cols-3 gap-1 p-1.5 bg-black/25 border-b border-emerald-500/20 shrink-0" role="tablist">
+      <button data-tab="monitor" class="hud-tab glass-btn active py-1.5 rounded-xl text-[11px] font-bold cursor-pointer" role="tab">📊 即時監測</button>
+      <button data-tab="mixer" class="hud-tab glass-btn py-1.5 rounded-xl text-[11px] font-bold cursor-pointer" role="tab">🎚️ 聲源混音</button>
+      <button data-tab="guide" class="hud-tab glass-btn py-1.5 rounded-xl text-[11px] font-bold cursor-pointer" role="tab">🧭 圖鑑定位</button>
+    </div>
+
+    <!-- 分頁一：即時監測 -->
+    <div id="tab-monitor" class="p-3 space-y-2.5 overflow-y-auto custom-scroll" role="tabpanel">
+      <!-- 分貝計 + 生態數據 -->
+      <div class="grid grid-cols-2 gap-2 items-center bg-black/25 rounded-xl p-2 border border-emerald-500/15">
+        <div class="flex flex-col items-center">
+          <canvas id="db-gauge" width="124" height="70" class="w-full max-w-[124px]" style="aspect-ratio:124/70"></canvas>
+          <div class="text-[10px] text-emerald-300/80 -mt-1">總環境分貝 dB(A)</div>
+        </div>
+        <div class="space-y-1 text-[11px]">
+          <div class="flex justify-between"><span class="text-emerald-300/75">目前區域</span><span id="stat-zone" class="font-bold text-amber-300">迎賓溪谷</span></div>
+          <div class="flex justify-between"><span class="text-emerald-300/75">聲景指數</span><span id="stat-aci" class="font-mono text-emerald-200">154.2</span></div>
+          <div class="flex justify-between"><span class="text-emerald-300/75">林間風速</span><span id="stat-wind" class="font-mono text-cyan-300">2.5 m/s</span></div>
+          <div class="flex justify-between items-center"><label for="master-vol" class="text-emerald-300/75">主音量</label>
+            <input id="master-vol" type="range" min="0" max="1" step="0.01" value="0.82" class="forest-slider w-16" />
+          </div>
+        </div>
+      </div>
+
+      <!-- FFT 頻譜 + Waveform 波形 -->
+      <div class="bg-black/30 rounded-xl p-2 border border-emerald-500/15">
+        <div class="flex justify-between text-[10px] text-emerald-300/75 mb-1">
+          <span>Tone.FFT 即時頻譜</span>
+          <span>Tone.Waveform 波形</span>
+        </div>
+        <canvas id="fft-wave" width="290" height="86" class="w-full h-[84px] rounded-lg bg-emerald-950/60"></canvas>
+      </div>
+
+      <!-- 空間雷達小地圖 (可點擊直接傳送，並即時顯示旅人與鏡頭) -->
+      <div class="bg-black/30 rounded-xl p-2.5 border border-emerald-500/15">
+        <div class="flex justify-between items-center text-[10px] text-emerald-300/80 mb-1.5">
+          <span>📡 680×680 空間雷達（點擊傳送）</span>
+          <span id="radar-coord" class="font-mono text-emerald-200">X:0 Z:0</span>
+        </div>
+        <div class="flex justify-center">
+          <canvas id="radar-map" width="230" height="230" class="w-[220px] h-[220px] rounded-xl bg-emerald-950/80 border border-emerald-500/30 cursor-crosshair" aria-label="空間雷達小地圖，點擊可傳送鏡頭"></canvas>
+        </div>
+        <div class="flex justify-between text-[10px] text-emerald-300/75 mt-1.5 px-1">
+          <span>🟢 旅人阿森</span>
+          <span>⚪ 鏡頭位置</span>
+          <span>14 大場景環線</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分頁二：22 種自然聲源混音與試聽 -->
+    <div id="tab-mixer" class="p-3 space-y-2 overflow-y-auto custom-scroll hidden" role="tabpanel">
+      <div class="text-[11px] text-emerald-200/80">即時顯示 22 種自然聲源空間距離衰減音量，可調整推桿或點擊「🔊」單獨試聽。</div>
+      <div id="mixer-list" class="space-y-2"></div>
+    </div>
+
+    <!-- 分頁三：物種、人物與設施圖鑑 -->
+    <div id="tab-guide" class="p-3 space-y-2.5 overflow-y-auto custom-scroll hidden" role="tabpanel">
+      <div class="text-[11px] font-bold text-emerald-300">👥 15 位林間互動人物（含漫遊旅人）</div>
+      <div id="guide-chars" class="grid grid-cols-2 gap-1.5"></div>
+      <div class="text-[11px] font-bold text-amber-300 pt-1">🐾 動態動物與運轉設施</div>
+      <div id="guide-objs" class="grid grid-cols-2 gap-1.5"></div>
+    </div>
+  </aside>
+
+  <!-- 底部：14 大場景快速導覽列 -->
+  <nav id="zone-nav" class="fixed left-1/2 -translate-x-1/2 z-20 glass-panel rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto custom-scroll" aria-label="場景快速導覽">
+    <button data-zone="panorama" class="zone-nav-btn glass-btn active px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-200 whitespace-nowrap cursor-pointer">🗺️ 全景俯瞰</button>
+    <button data-zone="valley" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">💧 迎賓溪谷</button>
+    <button data-zone="sakura" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🌸 櫻花風車</button>
+    <button data-zone="monolith" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🗿 迷霧石林</button>
+    <button data-zone="waterfall" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🌊 飛瀑吊橋</button>
+    <button data-zone="maple" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🍁 楓紅鐘谷</button>
+    <button data-zone="bamboo" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🎋 靜謐竹林</button>
+    <button data-zone="alpine" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">❄️ 雪松冰谷</button>
+    <button data-zone="campfire" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🔥 營火木屋</button>
+    <button data-zone="mushroom" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🍄 螢光菇谷</button>
+    <button data-zone="canopy" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🌳 樹冠觀測</button>
+    <button data-zone="hotspring" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">♨️ 地熱溫泉</button>
+    <button data-zone="meadow" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🌻 陽光花田</button>
+    <button data-zone="lotus" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">🪷 鏡面蓮池</button>
+    <button data-zone="lighthouse" class="zone-nav-btn glass-btn px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer">⛵ 靜湖燈塔</button>
+  </nav>
+
+  <!-- 互動解說卡片 (位置由 css/style.css 依版面變數自動計算) -->
+  <div id="dialogue-card" class="fixed left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-1.5rem)] max-w-lg glass-panel rounded-2xl p-4 hidden custom-scroll" role="dialog" aria-labelledby="dlg-title">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="dlg-icon" class="w-10 h-10 rounded-xl bg-emerald-500/25 border border-emerald-400/40 flex items-center justify-center text-xl shrink-0">🧑‍🔬</div>
+        <div>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 id="dlg-title" class="text-sm font-bold text-white">林博士</h3>
+            <span id="dlg-role" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200">聲景生態學家</span>
+          </div>
+          <p id="dlg-text" class="text-xs sm:text-sm text-emerald-100/90 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <button id="dlg-close" class="text-emerald-300/70 hover:text-white text-sm px-2 py-1 rounded-lg bg-white/5 cursor-pointer shrink-0" aria-label="關閉解說卡片">✕</button>
+    </div>
+    <div id="dlg-actions" class="mt-3 pt-2 border-t border-emerald-500/20 flex flex-wrap gap-2"></div>
+  </div>
+
+  <!-- 提示條 -->
+  <div id="toast-bar" class="fixed left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full glass-panel text-xs text-emerald-100 pointer-events-none opacity-0 transition-opacity duration-300" role="status" aria-live="polite"></div>
+
+  <!-- PWA 更新 / 離線狀態提示 -->
+  <div id="pwa-banner" class="glass-panel text-emerald-100" role="status" aria-live="polite">
+    <span id="pwa-banner-text"></span>
+    <button id="pwa-banner-btn" class="glass-btn active px-3 py-1 rounded-lg text-xs font-bold cursor-pointer hidden">立即更新</button>
+    <button id="pwa-banner-close" class="text-emerald-300/70 px-1 cursor-pointer" aria-label="關閉提示">✕</button>
+  </div>
+
+  <!-- 主程式（ES Module） -->
+  <script type="module" src="js/app.js"></script>
+  <!-- PWA：Service Worker 註冊、安裝按鈕、更新提示 -->
+  <script src="js/pwa.js" defer></script>
+</body>
+</html>
